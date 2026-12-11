@@ -1,5 +1,7 @@
 # PSNtfy
 
+[![CI](https://github.com/elliepup/PSNtfy/actions/workflows/ci.yml/badge.svg)](https://github.com/elliepup/PSNtfy/actions/workflows/ci.yml)
+
 `PSNtfy` is a small PowerShell module for sending notifications to an `ntfy` server.
 
 ## Requirements
@@ -87,20 +89,35 @@ The module currently supports these core `ntfy` features:
 - `-Filename`
 - `-Markdown`
 
+## Input Rules
+
+- `-Server` accepts a full URL (`https://ntfy.sh`), a URL with a base path (`https://example.com/ntfy`), or a bare host (`ntfy.sh`, `localhost:8080`), which is treated as HTTPS. Only `http` and `https` are allowed, and the URL must not contain credentials, a query string or a fragment.
+- `-Topic` must follow ntfy's topic rules: 1 to 64 letters, digits, hyphens or underscores.
+- Using `-Token` with an `http://` server triggers a warning, because the token would travel unencrypted.
+
+Invalid input is rejected before any request is sent.
+
 ## Design Notes
 
 - The command returns a structured object so it can be used in scripts and CI pipelines.
-- Topic names are URL-escaped before sending.
 - Errors preserve HTTP status context where PowerShell exposes it.
 - The module intentionally keeps the surface area small instead of wrapping every `ntfy` feature at once.
 
 ## Development
 
-Planned repository quality checks:
+Every push and pull request runs GitHub Actions, which validates the module manifest, lints with `PSScriptAnalyzer` and runs the Pester test suite.
 
-- Pester tests for request construction and error handling
-- `PSScriptAnalyzer` linting
-- GitHub Actions validation on push and pull request
+To run the same checks locally (requires Pester 5.5+ and PSScriptAnalyzer 1.22+):
+
+```powershell
+Install-Module Pester -MinimumVersion 5.5.0 -Scope CurrentUser
+Install-Module PSScriptAnalyzer -MinimumVersion 1.22.0 -Scope CurrentUser
+
+'./PSNtfy.psm1', './Public', './Private' |
+    ForEach-Object { Invoke-ScriptAnalyzer -Path $_ -Recurse -Settings ./PSScriptAnalyzerSettings.psd1 }
+
+Invoke-Pester -Path ./tests
+```
 
 ## Security
 

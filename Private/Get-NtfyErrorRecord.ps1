@@ -1,5 +1,6 @@
 function Get-NtfyErrorRecord {
     [CmdletBinding()]
+    [OutputType([System.Management.Automation.ErrorRecord])]
     param(
         [Parameter(Mandatory)]
         [System.Management.Automation.ErrorRecord]$ErrorRecord

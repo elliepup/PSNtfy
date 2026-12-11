@@ -1,5 +1,6 @@
 function Resolve-NtfyTopicUri {
     [CmdletBinding()]
+    [OutputType([uri])]
     param(
         [Parameter(Mandatory)]
         [uri]$Server,
@@ -9,16 +10,9 @@ function Resolve-NtfyTopicUri {
         [string]$Topic
     )
 
-    $builder = [System.UriBuilder]::new($Server)
-    $basePath = $builder.Path.TrimEnd('/')
-    $escapedTopic = [System.Uri]::EscapeDataString($Topic)
-
-    if ([string]::IsNullOrEmpty($basePath) -or $basePath -eq '/') {
-        $builder.Path = "/$escapedTopic"
-    }
-    else {
-        $builder.Path = "$basePath/$escapedTopic"
-    }
+    $serverUri = Resolve-NtfyServerUri -Server $Server
+    $builder = [System.UriBuilder]::new($serverUri)
+    $builder.Path = $builder.Path.TrimEnd('/') + '/' + [System.Uri]::EscapeDataString($Topic)
 
     return $builder.Uri
 }
