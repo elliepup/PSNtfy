@@ -1,5 +1,7 @@
 function New-NtfyNotificationResult {
+    [Diagnostics.CodeAnalysis.SuppressMessageAttribute('PSUseShouldProcessForStateChangingFunctions', '', Justification = 'Builds an in-memory object; changes no system state.')]
     [CmdletBinding()]
+    [OutputType('PSNtfy.NotificationResult')]
     param(
         [Parameter(Mandatory)]
         [uri]$Server,
