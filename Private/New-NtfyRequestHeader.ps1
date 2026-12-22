@@ -1,5 +1,7 @@
-function New-NtfyRequestHeaders {
+function New-NtfyRequestHeader {
+    [Diagnostics.CodeAnalysis.SuppressMessageAttribute('PSUseShouldProcessForStateChangingFunctions', '', Justification = 'Builds an in-memory object; changes no system state.')]
     [CmdletBinding()]
+    [OutputType([hashtable])]
     param(
         [string]$Title,
         [string]$Token,

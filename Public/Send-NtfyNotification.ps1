@@ -11,10 +11,12 @@ function Send-NtfyNotification {
     The message body to send to the ntfy topic.
 
     .PARAMETER Server
-    The base URI of the ntfy server.
+    The base URI of the ntfy server. A bare host name such as 'ntfy.sh' is
+    treated as HTTPS. A base path such as 'https://example.com/ntfy' is kept.
 
     .PARAMETER Topic
-    The topic that will receive the notification.
+    The topic that will receive the notification. ntfy topic names may contain
+    only letters, digits, hyphens and underscores, up to 64 characters.
 
     .PARAMETER Title
     An optional notification title.
@@ -51,6 +53,7 @@ function Send-NtfyNotification {
     Sends multiple piped messages to the status topic.
     #>
     [CmdletBinding(SupportsShouldProcess)]
+    [OutputType('PSNtfy.NotificationResult')]
     param(
         [Parameter(Mandatory, ValueFromPipeline, ValueFromPipelineByPropertyName)]
         [ValidateNotNullOrEmpty()]
@@ -61,7 +64,7 @@ function Send-NtfyNotification {
         [uri]$Server,
 
         [Parameter(Mandatory)]
-        [ValidateNotNullOrEmpty()]
+        [ValidatePattern('^[-_A-Za-z0-9]{1,64}$', ErrorMessage = "'{0}' is not a valid ntfy topic. Use 1-64 letters, digits, hyphens or underscores.")]
         [string]$Topic,
 
         [ValidateNotNullOrEmpty()]
@@ -88,7 +91,21 @@ function Send-NtfyNotification {
     )
 
     process {
-        $uri = Resolve-NtfyTopicUri -Server $Server -Topic $Topic
+        try {
+            $serverUri = Resolve-NtfyServerUri -Server $Server
+            $uri = Resolve-NtfyTopicUri -Server $serverUri -Topic $Topic
+        }
+        catch {
+            $PSCmdlet.ThrowTerminatingError(
+                [System.Management.Automation.ErrorRecord]::new(
+                    $_.Exception,
+                    'NtfyInvalidServer',
+                    [System.Management.Automation.ErrorCategory]::InvalidArgument,
+                    $Server
+                )
+            )
+        }
+
         $statusCode = $null
         $responseHeaders = $null
 
@@ -96,7 +113,11 @@ function Send-NtfyNotification {
             return
         }
 
-        $headers = New-NtfyRequestHeaders `
+        if ($PSBoundParameters.ContainsKey('Token') -and $uri.Scheme -eq 'http') {
+            Write-Warning "Sending a bearer token over unencrypted HTTP to '$($uri.Host)'. Use HTTPS to keep the token private."
+        }
+
+        $headers = New-NtfyRequestHeader `
             -Title $Title `
             -Token $Token `
             -Priority $Priority `
@@ -127,7 +148,7 @@ function Send-NtfyNotification {
         }
 
         New-NtfyNotificationResult `
-            -Server $Server `
+            -Server $serverUri `
             -Topic $Topic `
             -Uri $uri `
             -Response $response `
